@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>HACKLAB — etik hacking CTF</title>
+<meta name="description" content="Etik hacking asoslarini o'yin orqali o'rganing. 12 level: recon, kripto, SQL injection, XSS, forensics.">
+<meta name="theme-color" content="#070a0e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="HACKLAB — etik hacking CTF">
+<meta property="og:description" content="12 level. Brauzerda. Bepul.">
+<!-- flag{manba_kodini_oqi} -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#070a0e; --panel:#0d141c; --panel2:#111a24; --line:#1d2b38;
+    --txt:#c9d8e8; --dim:#6d8399; --acc:#2ee6a8; --acc2:#38bdf8;
+    --warn:#fbbf24; --bad:#f87171;
+  }
+  html,body{height:100%}
+  body{
+    background:radial-gradient(900px 500px at 75% -15%, #0e2434 0%, transparent 60%), var(--bg);
+    color:var(--txt); font-family:ui-monospace,"Cascadia Code",Consolas,"Courier New",monospace;
+    font-size:14px; line-height:1.6; overflow:hidden;
+    -webkit-text-size-adjust:100%;
+  }
+  code{background:#0a1219;border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--acc2);font-size:.92em;word-break:break-word}
+  #bg{position:fixed;inset:0;z-index:0;opacity:.07;pointer-events:none}
+  #fx{position:fixed;inset:0;z-index:99;pointer-events:none}
+  #app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:0 16px;height:56px;flex:0 0 56px;
+    border-bottom:1px solid var(--line);background:rgba(10,16,22,.8);backdrop-filter:blur(8px);
+    padding-top:env(safe-area-inset-top);
+  }
+  .brand{font-weight:700;letter-spacing:2px;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .brand .acc{color:var(--acc)}
+  .brand .sub{color:var(--dim);font-weight:400;letter-spacing:0;font-size:10px;margin-left:4px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc);animation:pulse 2s infinite;flex:0 0 auto}
+  @keyframes pulse{50%{opacity:.3}}
+  .hud{display:flex;align-items:center;gap:14px}
+  .huditem{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+  .huditem .lbl{font-size:8px;letter-spacing:1.5px;color:var(--dim)}
+  .huditem span:last-child{font-size:14px;color:var(--acc);font-weight:700}
+  .iconbtn{background:none;border:1px solid var(--line);color:var(--dim);width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:15px;display:grid;place-items:center;flex:0 0 auto}
+  .iconbtn:hover{color:var(--acc2);border-color:var(--acc2)}
+  .burger{display:none}
+
+  #wrap{display:flex;flex:1;min-height:0}
+  aside{
+    width:270px;flex:0 0 270px;border-right:1px solid var(--line);
+    overflow-y:auto;padding:14px 10px calc(20px + env(safe-area-inset-bottom));
+    background:rgba(8,13,18,.6);-webkit-overflow-scrolling:touch;
+  }
+  .sidetitle{font-size:10px;letter-spacing:2px;color:var(--dim);padding:4px 8px 10px}
+  .lvl{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 9px;margin-bottom:3px;cursor:pointer;color:var(--txt);font-family:inherit;font-size:12.5px;transition:.15s}
+  .lvl:hover:not(.locked){background:var(--panel);border-color:var(--line)}
+  .lvl .num{color:var(--dim);font-size:10px;width:18px;flex:0 0 auto}
+  .lvl .meta{display:flex;flex-direction:column;flex:1;min-width:0}
+  .lvl .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lvl .tag{font-size:8px;letter-spacing:1.2px;color:var(--dim)}
+  .lvl .state{font-size:10px;color:var(--dim);flex:0 0 auto}
+  .lvl.active{background:var(--panel2);border-color:#24435a;box-shadow:inset 3px 0 0 var(--acc2)}
+  .lvl.active .t{color:#fff}
+  .lvl.solved .state,.lvl.solved .num{color:var(--acc)}
+  .lvl.locked{opacity:.32;cursor:not-allowed}
+  .progress{margin-top:14px;padding:6px 4px}
+  .bar{height:6px;background:#0a1219;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+  .progtext{font-size:9px;color:var(--dim);margin-top:6px;letter-spacing:1px}
+  #overlay{display:none;position:fixed;inset:56px 0 0 0;background:rgba(0,0,0,.6);z-index:4}
+
+  main{flex:1;overflow-y:auto;padding:30px 40px 70px;-webkit-overflow-scrolling:touch}
+  .inner{max-width:760px;margin:0 auto;animation:fade .3s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .crumb{font-size:9.5px;letter-spacing:2px;color:var(--dim);margin-bottom:8px}
+  h1{font-size:24px;color:#fff;letter-spacing:.5px;margin-bottom:8px}
+  .lead{color:#9db0c4;margin-bottom:18px;font-size:13.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+  .card p+p{margin-top:9px}
+  .code{background:#050a0f;border:1px solid var(--line);border-radius:10px;padding:14px 16px 14px 26px;font-size:13px;color:#8ff0cd;word-break:break-all;letter-spacing:.4px;line-height:1.7;margin:12px 0;position:relative}
+  .code::before{content:"$";position:absolute;left:9px;top:13px;color:#2a4a3c;font-size:11px}
+  .hintbox{border-left:3px solid var(--acc2);background:rgba(56,189,248,.06);padding:9px 13px;border-radius:0 8px 8px 0;color:#9fd3ef;font-size:12.5px;margin:12px 0}
+  .hintbox b{color:#dff3ff}
+  form.answerbar{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap}
+  input[type=text],textarea{flex:1;min-width:180px;background:#050a0f;border:1px solid var(--line);color:var(--acc);font-family:inherit;font-size:14px;padding:12px 14px;border-radius:9px;outline:none;width:100%}
+  textarea{resize:vertical;min-height:70px;color:#e6f1ff}
+  input[type=text]:focus,textarea:focus{border-color:var(--acc2);box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+  input::placeholder{color:#3d5266}
+  button.main{background:var(--acc);color:#04120d;border:none;padding:12px 20px;border-radius:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;letter-spacing:.3px}
+  button.main:hover{filter:brightness(1.1)}
+  button.main:active{transform:scale(.98)}
+  button.sec{background:transparent;border:1px solid var(--line);color:var(--warn);padding:12px 14px;border-radius:9px;font-family:inherit;font-size:12px;cursor:pointer}
+  button.sec:hover{border-color:var(--warn)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .fb{margin-top:12px;font-size:12.5px;min-height:20px}
+  .fb.ok{color:var(--acc)}
+  .fb.err{color:var(--bad)}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .lesson{margin-top:18px;border:1px solid #1e4636;background:rgba(46,230,168,.05);border-radius:12px;padding:14px 18px}
+  .lesson h3{color:var(--acc);font-size:12px;letter-spacing:1px;margin-bottom:7px}
+  .lesson p{color:#a9c4b9;font-size:12.5px}
+  .hidden{display:none}
+  .nextwrap{margin-top:20px;display:flex;gap:9px;flex-wrap:wrap}
+
+  .sqlgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:9px;letter-spacing:1.5px;color:var(--dim)}
+  .field input{background:#050a0f;border:1px solid var(--line);color:#e6f1ff;font-family:inherit;font-size:13px;padding:9px 11px;border-radius:8px;outline:none;width:100%}
+  .field input:focus{border-color:var(--acc2)}
+  .queryline{background:#050a0f;border:1px dashed #2a4053;border-radius:8px;padding:10px 12px;font-size:11.5px;color:#7fa8c4;word-break:break-all;margin:6px 0 12px}
+  .queryline b{color:var(--warn);font-weight:400}
+  .log{background:#050a0f;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11px;line-height:1.7;overflow-x:auto;white-space:pre;color:#7f93a8;-webkit-overflow-scrolling:touch}
+  .hex{font-size:10.5px;line-height:1.6;white-space:pre;overflow-x:auto}
+  .hex .f{color:var(--acc);font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chip{background:#0a1219;border:1px solid var(--line);color:#9fb6cc;padding:5px 10px;border-radius:20px;font-size:11.5px;cursor:pointer;font-family:inherit}
+  .chip:hover{border-color:var(--acc2);color:#fff}
+  .livehash{font-size:11px;color:var(--dim);margin-top:8px;word-break:break-all}
+  .livehash b{color:var(--acc2);font-weight:400}
+
+  .win{text-align:center;padding-top:10px}
+  .win .big{font-size:34px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 30px rgba(46,230,168,.4);line-height:1.2}
+  .stats{display:flex;gap:10px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 20px;min-width:105px;flex:1;max-width:170px}
+  .stat .k{font-size:9px;letter-spacing:2px;color:var(--dim)}
+  .stat .v{font-size:21px;color:#fff;font-weight:700}
+  .home{text-align:center;padding-top:5vh}
+  .home .logo{font-size:38px;letter-spacing:6px;font-weight:700;color:#fff;margin-bottom:6px}
+  .home .logo span{color:var(--acc);text-shadow:0 0 30px rgba(46,230,168,.5)}
+  .home .tag{color:var(--dim);letter-spacing:3px;font-size:11px;margin-bottom:26px}
+  .feat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0;text-align:left}
+  .feat div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12px;color:#9db0c4}
+  .feat b{color:var(--acc);display:block;font-size:11px;letter-spacing:1px;margin-bottom:3px}
+
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#1c2a37;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  @media(max-width:820px){
+    .brand .sub{display:none}
+    .burger{display:grid}
+    aside{position:fixed;left:0;top:56px;bottom:0;z-index:5;transform:translateX(-102%);transition:transform .22s;width:255px;flex:none;box-shadow:10px 0 30px rgba(0,0,0,.5)}
+    aside.open{transform:none}
+    #overlay.show{display:block}
+    main{padding:22px 16px calc(70px + env(safe-area-inset-bottom))}
+    h1{font-size:21px}
+    .sqlgrid{grid-template-columns:1fr}
+    .feat{grid-template-columns:1fr}
+    .home .logo{font-size:30px;letter-spacing:4px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0">
+      <button class="iconbtn burger" id="burger" aria-label="Menyu">☰</button>
+      <div class="brand"><span class="dot"></span>HACK<span class="acc">LAB</span><span class="sub">// etik hacking CTF</span></div>
+    </div>
+    <div class="hud">
+      <div class="huditem"><span class="lbl">SCORE</span><span id="score">0</span></div>
+      <div class="huditem"><span class="lbl">TIME</span><span id="timer">00:00</span></div>
+      <button class="iconbtn" id="sound" title="Ovoz">🔊</button>
+      <button class="iconbtn" id="reset" title="Boshidan">↻</button>
+    </div>
+  </header>
+  <div id="wrap">
+    <aside id="side"></aside>
+    <div id="overlay"></div>
+    <main id="main"></main>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   HACKLAB v2 — o'quv maqsadidagi etik hacking CTF (12 level)
+   Hammasi simulyatsiya. Tarmoqqa chiqmaydi, tizimga tegmaydi.
+   ===================================================================== */
+
+const D = s => atob(s);
+
+const LEVELS = [
+  { id:1, tag:'WEB', title:'Manba kodi',
+    intro:'Veb-sahifa siz ko\u2018radigan narsadan ko\u2018ra ko\u2018proq. Ba\u2019zan eng qimmatli ma\u2019lumot HTML izohlarida yashiringan bo\u2018ladi.',
+    content:`<div class="card">
+      <p>Bu o\u2018yinning birinchi nishoni \u2014 aynan shu sahifa. Unda bitta bayroq (flag) yashiringan.</p>
+      <p>Bayroq formati: <code>flag{...}</code></p>
+      <div class="hintbox"><b>Nima qilish kerak:</b> sahifaning <b>manba kodini</b> ochib ko\u2018ring. Kompyuterda <b>Ctrl+U</b> yoki <b>F12</b>; telefonda manzil boshiga <code>view-source:</code> yozing.</div>
+    </div>`,
+    answers:['ZmxhZ3ttYW5iYV9rb2Rpbmlfb3FpfQ=='],
+    hint:'Manba kodida <code>&lt;!-- ... --&gt;</code> izohlarini qidiring.',
+    lesson:'Sahifa manba kodida izohlar, yashirin maydonlar, API kalitlari va ichki yo\u2018llar qolib ketishi mumkin. Recon (razvedka) har qanday pentestning birinchi qadami.' },
+
+  { id:2, tag:'CRYPTO', title:'Base64',
+    intro:'Base64 \u2014 shifrlash emas, kodlash. Uni \u201Cparol\u201D deb o\u2018ylash \u2014 eng ko\u2018p uchraydigan xato.',
+    content:`<div class="card">
+      <p>Quyidagi qatorni dekodlang:</p>
+      <div class="code">ZmxhZ3tiYXNlNjRfb2NoaWxkaX0=</div>
+      <div class="hintbox">Base64 <b>maxfiy qilmaydi</b> \u2014 uni istalgan onlayn yoki terminal vositasi bir sekundda ochadi.</div>
+    </div>`,
+    answers:['ZmxhZ3tiYXNlNjRfb2NoaWxkaX0='],
+    hint:'Oxiridagi <code>=</code> belgisi base64 alomatidir. Terminal: <code>echo "..." | base64 -d</code>',
+    lesson:'Base64 faqat ma\u2019lumotni matnga aylantiradi. Parollar uchun bcrypt/argon2, ma\u2019lumot uchun haqiqiy shifrlash (AES) kerak.' },
+
+  { id:3, tag:'CRYPTO', title:'Sezar shifri',
+    intro:'Qadimgi Rim usuli. 2000 yildan beri o\u2018zgarmagan yagona narsa \u2014 odamlarning uni \u201Cxavfsiz\u201D deb o\u2018ylashi.',
+    content:`<div class="card">
+      <p>Matn alifbodagi harflarni <b>3 pog\u2018ona</b> siljitish orqali shifrlangan (a\u2192d, b\u2192e, ...).</p>
+      <div class="code">iodj{fdhvdu_vliul}</div>
+      <div class="hintbox">Faqat 25 ta variant bor \u2014 hammasini qo\u2018lda sinab ko\u2018rish ham mumkin.</div>
+    </div>`,
+    answers:['ZmxhZ3tjYWVzYXJfc2lmcml9'],
+    hint:'Har bir harfni 3 ta orqaga suring: i\u2192f, o\u2192l, d\u2192a, j\u2192g ...',
+    lesson:'Sezar shifri 25 ta kalitdan iborat \u2014 brute-force bir zumda topadi. \u201CEski\u201D va \u201Cmaxfiy\u201D bir xil narsa emas.' },
+
+  { id:4, tag:'CRYPTO', title:'Hex',
+    intro:'Kompyuterlar hamma narsani raqam deb biladi. Hex \u2014 raqamlarni odam o\u2018qiy oladigan ko\u2018rinishga keltirish.',
+    content:`<div class="card">
+      <p>Quyidagi hex baytlarni ASCII matnga aylantiring:</p>
+      <div class="code">66 6c 61 67 7b 68 65 78 5f 6f 63 68 69 6c 64 69 7d</div>
+      <div class="hintbox">Har bir juftlik bitta belgi. <code>66</code> = <code>f</code>, <code>6c</code> = <code>l</code> ...</div>
+    </div>`,
+    answers:['ZmxhZ3toZXhfb2NoaWxkaX0='],
+    hint:'ASCII: 61=a, 62=b, 63=c ... 7b={ , 7d=}',
+    lesson:'Hex, base64, URL-encoding, binary \u2014 bularning barchasi faqat ko\u2018rinish. Tahlilda ma\u2019lumot qanday kodlanganini aniqlash muhim ko\u2018nikma.' },
+
+  { id:5, tag:'WEB', title:'SQL injection', custom:'sql',
+    intro:'Eng mashhur zaiflik. Bitta apostrof butun bazani ochib yuborishi mumkin.',
+    content:'', answers:[],
+    hint:'Username maydoniga <code>admin\' --</code> yoki <code>\' OR \'1\'=\'1</code> deb yozib ko\u2018ring. Pastdagi so\u2018rov qanday o\u2018zgarishiga e\u2019tibor bering.',
+    lesson:'Foydalanuvchi kiritgan matn so\u2018rovga qo\u2018shilsa \u2014 injection bo\u2018ladi. Yechim: <b>parametrlangan so\u2018rovlar</b> (prepared statements), ORM, validatsiya. Hech qachon matnni so\u2018rovga ulamang.' },
+
+  { id:6, tag:'FORENSICS', title:'Log tahlili',
+    intro:'Hujumchi iz qoldiradi. Ba\u2019zan bu iz juda aniq \u2014 faqat uni ko\u2018rish kerak.',
+    content:`<div class="card">
+      <p>Serverdagi <code>auth.log</code>. Kimdir parolni brute-force qilgan va oxir-oqibat <b>muvaffaqiyatli</b> kirgan.</p>
+      <p>Topshiriq: muvaffaqiyatli urinishdagi <b>parolni</b> toping.</p>
+    </div>
+    <div class="log">[21:03:11] AUTH user=admin   result=FAIL  pass=123456        src=185.220.101.4
+[21:03:14] AUTH user=admin   result=FAIL  pass=password      src=185.220.101.4
+[21:03:19] GET  /index.php 200 4ms  src=10.0.0.12
+[21:03:22] AUTH user=admin   result=FAIL  pass=admin         src=185.220.101.4
+[21:03:25] AUTH user=admin   result=FAIL  pass=qwerty        src=185.220.101.4
+[21:03:31] AUTH user=guest   result=FAIL  pass=guest         src=10.0.0.31
+[21:03:34] AUTH user=admin   result=FAIL  pass=letmein       src=185.220.101.4
+[21:03:40] GET  /login.php 200 3ms  src=10.0.0.12
+[21:03:43] AUTH user=admin   result=FAIL  pass=admin123      src=185.220.101.4
+[21:03:47] AUTH user=root    result=FAIL  pass=toor          src=185.220.101.4
+[21:03:52] AUTH user=admin   result=FAIL  pass=Passw0rd!     src=185.220.101.4
+[21:04:01] AUTH user=guest   result=OK    pass=guest         src=10.0.0.31
+[21:04:05] AUTH user=admin   result=FAIL  pass=iloveyou      src=185.220.101.4
+[21:04:12] AUTH user=admin   result=FAIL  pass=monkey        src=185.220.101.4
+[21:04:18] GET  /dashboard 302 1ms  src=10.0.0.31
+[21:04:23] AUTH user=admin   result=FAIL  pass=dragon        src=185.220.101.4
+[21:04:31] AUTH user=admin   result=FAIL  pass=football      src=185.220.101.4
+[21:04:38] AUTH user=admin   result=OK    pass=Tr0ub4dor&amp;3  src=185.220.101.4
+[21:04:39] SESSION opened user=admin src=185.220.101.4</div>
+    <div class="hintbox">Diqqat: <b>result=OK</b> qatorlarini qidiring, lekin hammasi emas \u2014 ba\u2019zilari oddiy foydalanuvchiniki.</div>`,
+    answers:['VHIwdWI0ZG9yJjM='],
+    hint:'Bitta IP (185.220.101.4) dan kelgan va <code>result=OK</code> bo\u2018lgan qatorni toping.',
+    lesson:'Log \u2014 hujumning eng yaxshi guvohi. Doimiy monitoring, fail2ban kabi bloklash, bir xil IP dan ko\u2018p FAIL bo\u2018lsa signal berish \u2014 asosiy himoya qatlamlari.' },
+
+  { id:7, tag:'WEB', title:'XSS', custom:'xss',
+    intro:'Sayt sizning matningizni \u201Cishonchli\u201D deb hisoblab, uni boshqa foydalanuvchilarga ko\u2018rsatsa \u2014 bu XSS.',
+    content:'', answers:[],
+    hint:'Izoh maydoniga <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> yoki <code>&lt;img src=x onerror=alert(1)&gt;</code> yozib ko\u2018ring.',
+    lesson:'XSS oldini olish: chiqishda <b>encoding</b> (escape), Content-Security-Policy sarlavhasi, va foydalanuvchi kiritmasini hech qachon xom HTML sifatida chiqarmaslik. <code>innerHTML</code> o\u2018rniga <code>textContent</code>.' },
+
+  { id:8, tag:'WEB', title:'Path traversal', custom:'path',
+    intro:'Fayl yo\u2018li ham foydalanuvchi kiritmasi. Agar u tekshirilmasa \u2014 serverdagi istalgan faylni o\u2018qish mumkin.',
+    content:'', answers:[],
+    hint:'Fayl nomiga <code>../../etc/passwd</code> yoki <code>..%2f..%2fetc%2fpasswd</code> yozib ko\u2018ring.',
+    lesson:'Yechim: fayl nomini oq ro\u2018yxat (allowlist) bilan tekshirish, <code>..</code> va mutlaq yo\u2018llarni bloklash, fayllarni web ildizidan tashqarida saqlash.' },
+
+  { id:9, tag:'CRYPTO', title:'Hash cracking', custom:'hash',
+    intro:'Hash \u2014 bir tomonlama funksiya. Lekin parol oddiy so\u2018z bo\u2018lsa, uni lug\u2018at bilan topish oson.',
+    content:'', answers:[],
+    hint:'Lug\u2018atdagi har bir so\u2018zni navbat bilan sinab ko\u2018ring \u2014 pastda uning MD5 qiymati jonli ko\u2018rinadi.',
+    lesson:'Parol hash\u2019ini <b>tuz</b> (salt) bilan saqlang va sekin algoritm (bcrypt, argon2, scrypt) ishlating. Oddiy MD5 + lug\u2018at so\u2018zi \u2014 bir necha soniyada buziladi.' },
+
+  { id:10, tag:'WEB', title:'JWT tahlili',
+    intro:'JWT \u2014 uch qismdan iborat token. U shifrlangan emas, faqat base64url bilan kodlangan.',
+    content:`<div class="card">
+      <p>Quyidagi JWT token berilgan. U uch qismdan iborat: <code>header.payload.signature</code>.</p>
+      <p>Topshiriq: <b>payload</b> qismini dekodlab, ichidagi bayroqni toping.</p>
+    </div>
+    <div class="code" style="font-size:11px">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0ODIxIiwibmFtZSI6Imd1ZXN0Iiwicm9sZSI6InVzZXIiLCJub3RlIjoiZmxhZ3tqd3Rfb2NoaWxkaX0ifQ.qA7f3Kx9mN2vL8pR4sT6uW1yZ5bC0dE</div>
+    <div class="hintbox">Payload \u2014 ikkinchi qism. Uni <b>base64url</b> bilan dekodlang (base64 dan farqi: <code>+</code>/<code>/</code> o\u2018rniga <code>-</code>/<code>_</code>, padding yo\u2018q).</div>`,
+    answers:['ZmxhZ3tqd3Rfb2NoaWxkaX0='],
+    hint:'Ikkinchi nuqtadan keyingi qismni oling va base64url dekodlang. Ichida JSON bor.',
+    lesson:'JWT faqat <b>imzo</b> bilan himoyalangan, maxfiy emas \u2014 payload\u2019ni istalgan odam o\u2018qiy oladi, shuning uchun unga parol yoki maxfiy ma\u2019lumot solmang. <code>alg:none</code> va zaif kalit \u2014 klassik JWT zaifliklari.' },
+
+  { id:11, tag:'FORENSICS', title:'Fayl ichida',
+    intro:'Ba\u2019zan bayroq ko\u2018zga ko\u2018rinmaydi \u2014 lekin faylning xom baytlarida ochiq yotadi.',
+    content:`<div class="card">
+      <p>Bu \u2014 PNG faylning hexdump\u2019i. O\u2018ng tomonda ASCII ko\u2018rinishi bor.</p>
+      <p>Topshiriq: faylga yashirilgan bayroqni toping.</p>
+    </div>
+    <div class="log hex">00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|
+00000010  00 00 01 00 00 00 01 00  08 06 00 00 00 5c 72 a8  |................|
+00000020  66 00 00 00 1a 74 45 58  74 43 6f 6d 6d 65 6e 74  |f....tEXtComment|
+00000030  00 <span class="f">66 6c 61 67 7b 70 6e</span>   <span class="f">67 5f 69 63 68 69 64 61</span>  |.<span class="f">flag{pn</span><span class="f">g_ichida</span>|
+00000040  7d 00 00 00 00 49 45 4e  44 ae 42 60 82           |}....IEND....|</div>
+    <div class="hintbox">PNG fayllari <code>tEXt</code> bo\u2018limida izoh saqlashi mumkin. ASCII ustuniga qarang.</div>`,
+    answers:['ZmxhZ3twbmdfaWNoaWRhfQ=='],
+    hint:'ASCII ustunida <code>flag{</code> bilan boshlanuvchi matn bor.',
+    lesson:'Metadata va fayl ichidagi izohlar \u2014 ma\u2019lumot sizib chiqishining keng tarqalgan yo\u2018li. Fayl yuklashdan oldin metadata\u2019ni tozalang (exiftool), va tashqi fayllarni ishonchsiz deb hisoblang.' },
+
+  { id:12, tag:'MISC', title:'Yakuniy boss',
+    intro:'Oxirgi sinov. Ikki qatlam himoya \u2014 va sizda barcha ko\u2018nikmalar bor.',
+    content:`<div class="card">
+      <p>Bayroq <b>ikki marta</b> kodlangan. Qatlamlarni ketma-ket oching:</p>
+      <div class="code">c3ludHtzdmFueV9vYmZmfQ==</div>
+      <div class="hintbox">1-qatlam: base64. 2-qatlam: ROT13 (harflarni 13 pog\u2018ona siljitish).</div>
+    </div>`,
+    answers:['ZmxhZ3tmaW5hbF9ib3NzfQ=='],
+    hint:'Avval base64 dekodlang, chiqqan matnga ROT13 qo\u2018llang.',
+    lesson:'Haqiqiy hujumlar kamdan-kam bir qadamdan iborat. Ko\u2018p qatlamli kodlash, obfuskatsiya va zanjirlar \u2014 tahlilchi uchun odatiy hol. Sabr va tizimlilik eng muhim qurol.' }
+];
+
+/* ---------------- holat ---------------- */
+const KEY='hacklab_v2';
+let state=load();
+function load(){
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.levels) return s; }catch(e){}
+  return { levels:{}, start:Date.now(), current:1, started:false, sound:true };
+}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
+function lvState(id){ if(!state.levels[id]) state.levels[id]={hints:0,wrong:0,solved:false}; return state.levels[id]; }
+function isSolved(id){ return !!lvState(id).solved; }
+function isUnlocked(id){ return id===1 || isSolved(id-1); }
+function scoreOf(id){ const s=lvState(id); if(!s.solved) return 0; return Math.max(10,100-s.hints*30-s.wrong*5); }
+function totalScore(){ return LEVELS.reduce((a,l)=>a+scoreOf(l.id),0); }
+function solvedCount(){ return LEVELS.filter(l=>isSolved(l.id)).length; }
+function allSolved(){ return solvedCount()===LEVELS.length; }
+
+const $=s=>document.querySelector(s);
+const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+function fmtTime(ms){ const t=Math.floor(ms/1000); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+
+/* ---------------- ovoz ---------------- */
+let actx=null;
+function tone(freq,dur,type,vol,delay){
+  if(!state.sound) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const t0=actx.currentTime+(delay||0);
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.04,t0);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t0); o.stop(t0+dur);
+  }catch(e){}
+}
+const sfx={
+  ok(){ tone(660,.12,'sine',.05,0); tone(880,.16,'sine',.05,.1); tone(1320,.25,'sine',.04,.2); },
+  err(){ tone(180,.18,'sawtooth',.035,0); tone(140,.2,'sawtooth',.03,.1); },
+  click(){ tone(520,.05,'square',.02,0); },
+  win(){ [523,659,784,1047].forEach((f,i)=>tone(f,.35,'sine',.045,i*.13)); }
+};
+
+/* ---------------- MD5 ---------------- */
+function md5(str){
+  const bytes=new TextEncoder().encode(str);
+  const len=bytes.length;
+  const padLen=(((len+8)>>6)+1)*64;
+  const buf=new Uint8Array(padLen); buf.set(bytes); buf[len]=0x80;
+  const dv=new DataView(buf.buffer);
+  const bits=len*8;
+  dv.setUint32(padLen-8,bits>>>0,true);
+  dv.setUint32(padLen-4,Math.floor(bits/4294967296),true);
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+           5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+           4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+           6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const K=new Uint32Array(64);
+  for(let i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;
+  const M=new Uint32Array(16);
+  for(let off=0;off<padLen;off+=64){
+    for(let j=0;j<16;j++) M[j]=dv.getUint32(off+j*4,true);
+    let A=a0,B=b0,C=c0,Dd=d0;
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){ F=(B&C)|(~B&Dd); g=i; }
+      else if(i<32){ F=(Dd&B)|(~Dd&C); g=(5*i+1)%16; }
+      else if(i<48){ F=B^C^Dd; g=(3*i+5)%16; }
+      else { F=C^(B|~Dd); g=(7*i)%16; }
+      F=(F+A+K[i]+M[g])>>>0;
+      A=Dd; Dd=C; C=B;
+      B=(B+(((F<<S[i])|(F>>>(32-S[i])))>>>0))>>>0;
+    }
+    a0=(a0+A)>>>0; b0=(b0+B)>>>0; c0=(c0+C)>>>0; d0=(d0+Dd)>>>0;
+  }
+  const out=new DataView(new ArrayBuffer(16));
+  out.setUint32(0,a0,true); out.setUint32(4,b0,true); out.setUint32(8,c0,true); out.setUint32(12,d0,true);
+  let h=''; for(let i=0;i<16;i++) h+=out.getUint8(i).toString(16).padStart(2,'0');
+  return h;
+}
+
+/* ---------------- sidebar ---------------- */
+function renderSidebar(){
+  const side=$('#side');
+  let html='<div class="sidetitle">MISSIYALAR</div>';
+  LEVELS.forEach(l=>{
+    const st=lvState(l.id), un=isUnlocked(l.id), act=state.current===l.id;
+    const cls='lvl'+(st.solved?' solved':'')+(act?' active':'')+(!un?' locked':'');
+    const icon=st.solved?'\u2713':(!un?'\uD83D\uDD12':'\u25CB');
+    html+=`<button class="${cls}" data-id="${l.id}" ${un?'':'disabled'}>
+      <span class="num">${String(l.id).padStart(2,'0')}</span>
+      <span class="meta"><span class="t">${l.title}</span><span class="tag">${l.tag}</span></span>
+      <span class="state">${icon}</span></button>`;
+  });
+  const pct=Math.round(solvedCount()/LEVELS.length*100);
+  html+=`<div class="progress"><div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="progtext">${solvedCount()} / ${LEVELS.length} \u2014 ${pct}%</div></div>`;
+  side.innerHTML=html;
+  side.querySelectorAll('.lvl').forEach(b=>b.addEventListener('click',()=>{
+    const id=+b.dataset.id;
+    if(!isUnlocked(id)) return;
+    state.current=id; save(); closeDrawer(); render();
+  }));
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  renderSidebar();
+  $('#score').textContent=totalScore();
+  const main=$('#main');
+  if(!state.started){ main.innerHTML=homeHTML(); bindHome(); return; }
+  if(allSolved()){ main.innerHTML=victoryHTML(); bindVictory(); return; }
+  const lv=LEVELS.find(l=>l.id===state.current)||LEVELS[0];
+  const st=lvState(lv.id);
+  let html=`<div class="inner">
+    <div class="crumb">LEVEL ${String(lv.id).padStart(2,'0')} / ${String(LEVELS.length).padStart(2,'0')} \u00B7 ${lv.tag}</div>
+    <h1>${lv.title}</h1>
+    <p class="lead">${lv.intro}</p>${lv.content}`;
+  if(st.solved){
+    html+=`<div class="lesson"><h3>\u2713 HAL QILINDI \u2014 SABOQ</h3><p>${lv.lesson}</p></div>
+      <div class="nextwrap">${nextButtonHTML(lv.id)}</div>`;
+    main.innerHTML=html+'</div>'; bindNext(lv.id); return;
+  }
+  if(lv.custom==='sql') html+=sqlHTML();
+  else if(lv.custom==='xss') html+=xssHTML();
+  else if(lv.custom==='path') html+=pathHTML();
+  else if(lv.custom==='hash') html+=hashHTML();
+  else html+=`<form class="answerbar" id="answerbar">
+      <input type="text" id="ans" placeholder="flag{...}" autocomplete="off" spellcheck="false">
+      <button type="submit" class="main">Tekshirish</button>
+      <button type="button" class="sec" id="hintbtn">Maslahat \u221230</button></form>
+    <div class="fb" id="fb"></div><div class="lesson hidden" id="lesson"></div>`;
+  html+='</div>';
+  main.innerHTML=html;
+  if(lv.custom==='sql') bindSQL(lv);
+  else if(lv.custom==='xss') bindXSS(lv);
+  else if(lv.custom==='path') bindPath(lv);
+  else if(lv.custom==='hash'){ bindAnswer(lv); bindHashExtras(lv); }
+  else bindAnswer(lv);
+}
+
+function nextButtonHTML(id){
+  if(id>=LEVELS.length) return `<button class="main" id="nextbtn">Yakuniy hisobot \u2192</button>`;
+  return `<button class="main" id="nextbtn">Keyingi level \u2192</button>`;
+}
+function bindNext(id){
+  const b=$('#nextbtn'); if(!b) return;
+  b.addEventListener('click',()=>{ sfx.click(); if(id>=LEVELS.length){ state.current=LEVELS.length; render(); } else { state.current=id+1; save(); render(); } });
+}
+
+/* ---------------- umumiy javob ---------------- */
+function bindAnswer(lv){
+  const form=$('#answerbar'), input=$('#ans'), fb=$('#fb'), hintBtn=$('#hintbtn');
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const val=norm(input.value);
+    if(!val){ fb.className='fb err'; fb.textContent='Avval javob yozing.'; return; }
+    const ok=lv.answers.some(a=>norm(D(a))===val);
+    if(ok){ sfx.ok(); success(lv); }
+    else{
+      lvState(lv.id).wrong++; save(); sfx.err();
+      fb.className='fb err'; fb.textContent='\u2717 Noto\u2018g\u2018ri. Yana urinib ko\u2018ring. (-5 ball)';
+      input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+      $('#score').textContent=totalScore();
+    }
+  });
+  hintBtn.addEventListener('click',()=>showHint(lv,hintBtn));
+}
+function showHint(lv,btn){
+  const s=lvState(lv.id);
+  if(s.hints===0){ s.hints=1; save(); $('#score').textContent=totalScore(); }
+  sfx.click();
+  const fb=$('#fb');
+  fb.className='fb'; fb.innerHTML='<span style="color:var(--warn)">\uD83D\uDCA1 '+lv.hint+'</span>';
+  btn.disabled=true;
+}
+function success(lv){
+  lvState(lv.id).solved=true; save();
+  confetti();
+  render();
+  const m=$('#main'); if(m) m.scrollTop=0;
+}
+
+/* ---------------- SQL ---------------- */
+function sqlHTML(){
+  return `<div class="card">
+      <p>Ichki admin panel. Kod orqasida esa xavfli odat bor:</p>
+      <div class="code">$query = "SELECT * FROM users WHERE username='" + $user + "' AND password='" + $pass + "'";</div>
+      <p>Kiritgan matningiz to\u2018g\u2018ridan-to\u2018g\u2018ri so\u2018rovga qo\u2018shiladi. Shu bilan nima qilish mumkin?</p>
+    </div>
+    <div class="sqlgrid">
+      <div class="field"><label>USERNAME</label><input type="text" id="sqlU" value="admin" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label>PASSWORD</label><input type="text" id="sqlP" value="" autocomplete="off" spellcheck="false" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"></div>
+    </div>
+    <div class="queryline">SELECT * FROM users WHERE username='<b id="qU">admin</b>' AND password='<b id="qP"></b>';</div>
+    <div class="answerbar"><button class="main" id="sqlGo">Kirish</button>
+      <button class="sec" id="hintbtn">Maslahat \u221230</button></div>
+    <div class="fb" id="fb"></div><div class="lesson hidden" id="lesson"></div>`;
+}
+function bindSQL(lv){
+  const u=$('#sqlU'),p=$('#sqlP'),qU=$('#qU'),qP=$('#qP'),fb=$('#fb'),hintBtn=$('#hintbtn');
+  const upd=()=>{ qU.textContent=u.value; qP.textContent=p.value; };
+  u.addEventListener('input',upd); p.addEventListener('input',upd);
+  hintBtn.addEventListener('click',()=>showHint(lv,hintBtn));
+  const go=()=>{
+    const query=`SELECT * FROM users WHERE username='${u.value}' AND password='${p.value}';`;
+    const bypass=/'\s*or\s+'?1'?\s*=\s*'?1/i.test(query)||/'\s*or\s+1\s*=\s*1/i.test(query)||/'\s*--/i.test(query)||/'\s*#/i.test(query)||/"\s*or\s+/i.test(query);
+    if(bypass){
+      sfx.ok();
+      fb.className='fb ok';
+      fb.innerHTML='&gt; 1 row returned: <b>admin</b><br>&gt; ACCESS GRANTED \u2014 <code>flag{sql_injection_tushundim}</code>';
+      setTimeout(()=>success(lv),1200);
+    } else {
+      sfx.err(); lvState(lv.id).wrong++; save();
+      fb.className='fb err';
+      fb.textContent=norm(u.value)==='admin'&&p.value===''
+        ? '\u2717 Parol bo\u2018sh. Parolni bilmaysiz \u2014 lekin so\u2018rovni boshqacha shakllantirish mumkin.'
+        : '\u2717 Kirish rad etildi (0 rows). So\u2018rovni buzsangiz nima bo\u2018ladi?';
+    }
+  };
+  $('#sqlGo').addEventListener('click',go);
+  [u,p].forEach(el=>el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } }));
+}
+
+/* ---------------- XSS ---------------- */
+function xssHTML(){
+  return `<div class="card">
+      <p>Bu \u2014 mehmonlar kitobi. Izohingiz boshqa foydalanuvchilarga <b>xom HTML</b> sifatida ko\u2018rsatiladi:</p>
+      <div class="code">$comment = $_POST['text'];
+echo "&lt;div class='comment'&gt;" . $comment . "&lt;/div&gt;";</div>
+    </div>
+    <textarea id="xssIn" placeholder="Izohingizni yozing..."></textarea>
+    <div class="answerbar"><button class="main" id="xssGo">Yuborish</button>
+      <button class="sec" id="hintbtn">Maslahat \u221230</button></div>
+    <div class="fb" id="fb"></div>
+    <div class="card hidden" id="xssOut"><div class="crumb">SAHIFA KO\u2018RINISHI</div><div id="xssRender" style="color:#9db0c4"></div></div>`;
+}
+function bindXSS(lv){
+  const inp=$('#xssIn'),fb=$('#fb'),out=$('#xssOut'),render=$('#xssRender'),hintBtn=$('#hintbtn');
+  hintBtn.addEventListener('click',()=>showHint(lv,hintBtn));
+  $('#xssGo').addEventListener('click',()=>{
+    const v=inp.value.trim();
+    out.classList.remove('hidden');
+    const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    render.textContent=v||'(bo\u2018sh)';
+    const payload=/<script|onerror\s*=|onload\s*=|javascript:/i.test(v);
+    if(payload){
+      sfx.ok(); fb.className='fb ok';
+      fb.innerHTML='&gt; Payload bajarildi \u2014 brauzer uni kod deb qabul qildi.<br>&gt; <code>flag{xss_himoya}</code>';
+      setTimeout(()=>success(lv),1400);
+    } else {
+      sfx.err(); lvState(lv.id).wrong++; save();
+      fb.className='fb err';
+      fb.textContent=v?'\u2717 Bu oddiy matn. Brauzer uni kod sifatida bajarishi uchun nima kerak?':'\u2717 Bo\u2018sh izoh.';
+    }
+  });
+}
+
+/* ---------------- PATH TRAVERSAL ---------------- */
+function pathHTML(){
+  return `<div class="card">
+      <p>Fayl yuklash serveri. Kod fayl nomini tekshirmaydi:</p>
+      <div class="code">$file = $_GET['file'];
+readfile("/var/www/files/" . $file);</div>
+      <p>Mavjud fayllar: <code>readme.txt</code>, <code>notes.txt</code>. Maxfiy fayllar web ildizidan <b>tashqarida</b>.</p>
+    </div>
+    <div class="answerbar" style="margin-top:0">
+      <input type="text" id="pathIn" value="readme.txt" placeholder="fayl nomi" autocomplete="off" spellcheck="false">
+      <button class="main" id="pathGo">Ochish</button>
+      <button class="sec" id="hintbtn">Maslahat \u221230</button>
+    </div>
+    <div class="chips"><span class="chip" data-f="readme.txt">readme.txt</span><span class="chip" data-f="notes.txt">notes.txt</span></div>
+    <div class="log" id="pathOut">Tanlang yoki nom yozing...</div>
+    <div class="fb" id="fb"></div>`;
+}
+function bindPath(lv){
+  const inp=$('#pathIn'),out=$('#pathOut'),fb=$('#fb'),hintBtn=$('#hintbtn');
+  hintBtn.addEventListener('click',()=>showHint(lv,hintBtn));
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ inp.value=c.dataset.f; sfx.click(); }));
+  const go=()=>{
+    const f=inp.value.trim();
+    if(/readme\.txt$/.test(f)&&!/\.\./.test(f)){ out.textContent='# README\nBu server faqat ichki foydalanish uchun.\nFayllar /var/www/files/ ichida.'; fb.className='fb'; fb.textContent=''; sfx.click(); return; }
+    if(/notes\.txt$/.test(f)&&!/\.\./.test(f)){ out.textContent='# notes\n- backup 12:00 da\n- admin panel /admin ga ko\u2018chirildi'; fb.className='fb'; fb.textContent=''; sfx.click(); return; }
+    if(/\.\.|%2e%2e/i.test(f)){
+      sfx.ok();
+      out.textContent='root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n...\n# flag{path_traversal}\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin';
+      fb.className='fb ok'; fb.innerHTML='&gt; 200 OK \u2014 <code>/var/www/files/'+f.replace(/</g,'')+'</code> o\u2018qildi.';
+      setTimeout(()=>success(lv),1400);
+    } else {
+      sfx.err(); lvState(lv.id).wrong++; save();
+      out.textContent='404 Not Found'; fb.className='fb err'; fb.textContent='\u2717 Fayl topilmadi.';
+    }
+  };
+  $('#pathGo').addEventListener('click',go);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+}
+
+/* ---------------- HASH ---------------- */
+const HASH_TARGET='0571749e2ac330a7455809c6b0e7af90'; // sunshine
+const WORDLIST=['sunshine','password','dragon','qwerty','letmein','monkey','football','iloveyou','admin123','welcome'];
+function hashHTML(){
+  return `<div class="card">
+      <p>Bazadan olingan hash:</p>
+      <div class="code">${HASH_TARGET}</div>
+      <p>Bu MD5. Parol quyidagi lug\u2018atdagi so\u2018zlardan biri. Qaysi biri?</p>
+    </div>
+    <div class="chips">${WORDLIST.map(w=>`<span class="chip" data-word="${w}">${w}</span>`).join('')}</div>
+    <form class="answerbar" id="answerbar">
+      <input type="text" id="ans" placeholder="parol" autocomplete="off" spellcheck="false">
+      <button type="submit" class="main">Tekshirish</button>
+      <button type="button" class="sec" id="hintbtn">Maslahat \u221230</button></form>
+    <div class="livehash">md5(kiritma) = <b id="md5live">\u2014</b></div>
+    <div class="fb" id="fb"></div>`;
+}
+function bindHashExtras(lv){
+  const input=$('#ans'),live=$('#md5live');
+  const upd=()=>{ live.textContent=input.value?md5(input.value):'\u2014'; };
+  input.addEventListener('input',upd);
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ input.value=c.dataset.word; upd(); sfx.click(); }));
+}
+
+/* ---------------- home ---------------- */
+function homeHTML(){
+  return `<div class="inner home">
+    <div class="logo">HACK<span>LAB</span></div>
+    <div class="tag">ETIK HACKING \u00B7 CTF \u00B7 12 LEVEL</div>
+    <p class="lead">Buzish qanday ishlashini tushuning \u2014 va yaxshiroq himoyachi bo\u2018ling.<br>Hammasi brauzerda, hech qanday o\u2018rnatishsiz.</p>
+    <div class="feat">
+      <div><b>RECON</b>Manba kodi, izohlar, yashirin ma\u2019lumot</div>
+      <div><b>KRIPTO</b>Base64, Sezar, hex, hash</div>
+      <div><b>WEB</b>SQL injection, XSS, path traversal, JWT</div>
+      <div><b>FORENSICS</b>Log tahlili, fayl baytlari</div>
+    </div>
+    <button class="main" id="startbtn" style="padding:15px 40px;font-size:15px">Missiyani boshlash \u2192</button>
+    <p style="color:var(--dim);font-size:11px;margin-top:20px">\u2696\uFE0F Faqat o\u2018quv maqsadida. Haqiqiy tizimlarda ruxsatsiz tekshirish \u2014 jinoyat.</p>
+  </div>`;
+}
+function bindHome(){
+  $('#startbtn').addEventListener('click',()=>{ sfx.click(); state.started=true; state.start=Date.now(); save(); render(); });
+}
+
+/* ---------------- victory ---------------- */
+function victoryHTML(){
+  const time=fmtTime(Date.now()-state.start), score=totalScore(), max=LEVELS.length*100;
+  const rank=score>=max*.9?'ELITE':score>=max*.7?'PRO':score>=max*.5?'SKRIPT KIDDI':'YANGI BOSHLANG\u2018ICH';
+  return `<div class="inner win">
+    <div class="crumb">MISSIYA YAKUNLANDI</div>
+    <div class="big">ACCESS GRANTED</div>
+    <p class="lead" style="margin-top:14px">Barcha ${LEVELS.length} level hal qilindi. Endi siz \u201Cbuzish\u201D qanday ishlashini bilasiz \u2014 va bu sizni <b>yaxshiroq himoyachi</b> qiladi.</p>
+    <div class="stats">
+      <div class="stat"><div class="k">SCORE</div><div class="v">${score}<span style="font-size:12px;color:var(--dim)">/${max}</span></div></div>
+      <div class="stat"><div class="k">TIME</div><div class="v">${time}</div></div>
+      <div class="stat"><div class="k">RANK</div><div class="v" style="font-size:15px;color:var(--acc)">${rank}</div></div>
+    </div>
+    <div class="card" style="text-align:left">
+      <h3 style="color:var(--acc);font-size:12px;letter-spacing:1px;margin-bottom:9px">\u2696\uFE0F WHITE HAT ETIKASI</h3>
+      <p style="color:#a9c4b9;font-size:12.5px">Bu o\u2018yindagi hamma narsa simulyatsiya edi. Haqiqiy tizimlarda:</p>
+      <p style="color:#a9c4b9;font-size:12.5px;margin-top:7px">
+        \u2022 <b>Ruxsat</b>siz tekshirish \u2014 jinoyat.<br>
+        \u2022 Topilgan zaiflikni <b>maxfiy</b> saqlang.<br>
+        \u2022 <b>Responsible disclosure</b> \u2014 egasiga xabar bering.<br>
+        \u2022 O\u2018zingizga tegishli bo\u2018lmagan tizimga \u201Cfaqat sinash\u201D uchun ham kirmang.
+      </p>
+    </div>
+    <div class="nextwrap" style="justify-content:center"><button class="main" id="againbtn">Qaytadan o\u2018ynash</button></div>
+  </div>`;
+}
+function bindVictory(){ $('#againbtn').addEventListener('click',()=>{ sfx.click(); resetAll(); }); }
+
+/* ---------------- reset ---------------- */
+function resetAll(){
+  localStorage.removeItem(KEY);
+  state={ levels:{}, start:Date.now(), current:1, started:false, sound:state.sound };
+  save(); render();
+}
+
+/* ---------------- drawer ---------------- */
+function openDrawer(){ $('#side').classList.add('open'); $('#overlay').classList.add('show'); }
+function closeDrawer(){ $('#side').classList.remove('open'); $('#overlay').classList.remove('show'); }
+$('#burger').addEventListener('click',()=>{ $('#side').classList.contains('open')?closeDrawer():openDrawer(); });
+$('#overlay').addEventListener('click',closeDrawer);
+
+/* ---------------- sound toggle ---------------- */
+function syncSound(){ $('#sound').textContent=state.sound?'\uD83D\uDD0A':'\uD83D\uDD07'; }
+$('#sound').addEventListener('click',()=>{ state.sound=!state.sound; save(); syncSound(); if(state.sound) sfx.click(); });
+
+/* ---------------- timer ---------------- */
+setInterval(()=>{ const el=$('#timer'); if(el) el.textContent=fmtTime(Date.now()-state.start); },1000);
+
+/* ---------------- reset btn ---------------- */
+$('#reset').addEventListener('click',()=>{ if(confirm('Boshidan boshlaysizmi? Natijalar o\u2018chadi.')){ resetAll(); } });
+
+/* ---------------- confetti ---------------- */
+function confetti(){
+  const cv=$('#fx'), ctx=cv.getContext('2d');
+  cv.width=innerWidth; cv.height=innerHeight;
+  const colors=['#2ee6a8','#38bdf8','#fbbf24','#f87171','#a78bfa'];
+  const parts=[];
+  for(let i=0;i<70;i++) parts.push({x:innerWidth/2+(Math.random()-.5)*220,y:innerHeight*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*11-4,r:2+Math.random()*4,c:colors[i%colors.length],life:70+Math.random()*40});
+  let t=0;
+  (function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    let alive=false;
+    parts.forEach(p=>{
+      if(p.life<=0) return; alive=true;
+      p.vy+=.35; p.x+=p.vx; p.y+=p.vy; p.life--;
+      ctx.globalAlpha=Math.max(0,p.life/80); ctx.fillStyle=p.c;
+      ctx.fillRect(p.x,p.y,p.r,p.r*1.6);
+    });
+    ctx.globalAlpha=1;
+    if(alive && t++<200) requestAnimationFrame(loop); else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ---------------- matrix bg ---------------- */
+(function matrix(){
+  const cv=$('#bg'); if(!cv) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx=cv.getContext('2d');
+  const chars='01ABCDEF{}<>/#$%&*+=';
+  let cols=[], fs=14;
+  function size(){ cv.width=innerWidth; cv.height=innerHeight; const n=Math.floor(cv.width/fs); cols=Array(n).fill(0).map(()=>Math.random()*-50); }
+  size(); addEventListener('resize',size);
+  setInterval(()=>{
+    ctx.fillStyle='rgba(7,10,14,.12)'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#2ee6a8'; ctx.font=fs+'px monospace';
+    cols.forEach((y,i)=>{
+      const c=chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(c,i*fs,y*fs);
+      if(y*fs>cv.height&&Math.random()>.975) cols[i]=0; else cols[i]++;
+    });
+  },90);
+})();
+
+/* ---------------- init ---------------- */
+syncSound();
+render();
+$('#timer').textContent=fmtTime(Date.now()-state.start);
+</script>
+</body>
+</html>
