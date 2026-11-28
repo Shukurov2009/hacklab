@@ -1,5 +1,9 @@
 # HACKLAB — etik hacking CTF
 
+> **Yangi:** `kurs/` papkasida **0 dan boshlanadigan to'liq darslik** — 11 modul, 41 dars, 43 test savoli. Saytda: `/kurs/`
+
+
+
 Brauzerda ishlaydigan o'quv o'yini. **12 level**, mobil va kompyuterda bir xil ishlaydi.
 Internet shart emas (o'rnatilgandan keyin), hech narsa o'rnatilmaydi, tizimga tegmaydi.
 

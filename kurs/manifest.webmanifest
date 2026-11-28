@@ -1,0 +1,16 @@
+{
+  "name": "HACKLAB — etik hacking CTF",
+  "short_name": "HACKLAB",
+  "description": "Etik hacking asoslarini o'yin orqali o'rganing. 12 level: recon, kripto, SQL injection, XSS, forensics.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070a0e",
+  "theme_color": "#070a0e",
+  "lang": "uz",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
