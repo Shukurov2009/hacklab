@@ -1,6 +1,8 @@
 # HACKLAB — etik hacking CTF
 
 > **Yangi:** `kurs/` papkasida **0 dan boshlanadigan to'liq darslik** — 11 modul, 41 dars, 43 test savoli. Saytda: `/kurs/`
+>
+> **App:** sayt PWA. Telefonda "Bosh ekranga qo'shish" bilan o'rnatiladi va **internetsiz** ishlaydi (service worker).
 
 
 

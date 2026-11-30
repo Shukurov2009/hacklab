@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#070a0e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="../icon-192.png">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   :root{
@@ -144,5 +144,40 @@
 <script src="data2.js"></script>
 <script src="data3.js"></script>
 <script src="app.js"></script>
+<style>
+  #installbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:10px;background:#111a24;border:1px solid #1d2b38;border-radius:12px;padding:10px 12px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #installbar.show{display:flex}
+  #installbar span{flex:1;color:#c9d8e8}
+  #installbtn{background:#2ee6a8;color:#04120d;border:none;border-radius:8px;padding:8px 14px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer}
+  #installclose{background:none;border:none;color:#6d8399;font-size:16px;cursor:pointer;padding:4px 6px}
+</style>
+<div id="installbar">
+  <span>Ilovani telefonga o'rnatish?</span>
+  <button id="installbtn">O'rnatish</button>
+  <button id="installclose">&#10005;</button>
+</div>
+<script>
+(function(){
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js').catch(function(){}); });
+  }
+  var dp = null, bar = document.getElementById('installbar');
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); dp = e;
+    var hidden = false;
+    try { hidden = !!localStorage.getItem('install_dismissed'); } catch (x) {}
+    if (!hidden) bar.classList.add('show');
+  });
+  document.getElementById('installbtn').addEventListener('click', function(){
+    if (!dp) return;
+    dp.prompt();
+    dp.userChoice.then(function(){ dp = null; bar.classList.remove('show'); });
+  });
+  document.getElementById('installclose').addEventListener('click', function(){
+    bar.classList.remove('show');
+    try { localStorage.setItem('install_dismissed','1'); } catch (x) {}
+  });
+})();
+</script>
 </body>
 </html>
